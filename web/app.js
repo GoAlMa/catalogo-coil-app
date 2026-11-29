@@ -153,16 +153,15 @@ function renderGrid(defectos) {
         return;
     }
 
-    const SIN_IMAGEN = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='100%' height='100%' fill='%23e2e8f0'/><text x='50%' y='50%' text-anchor='middle' fill='%2364748b' font-family='sans-serif'>Sin imagen</text></svg>";
-
     defectos.forEach(def => {
+        const fotos = fotosDe(def);
         const card = document.createElement('div');
         card.className = 'card';
 
         const img = document.createElement('img');
-        img.src = def.imagenUrl || SIN_IMAGEN;
+        img.src = fotos[0] || IMAGEN_SIN_FOTO;
         img.alt = def.titulo || 'Defecto';
-        img.onerror = () => { img.src = SIN_IMAGEN; };
+        img.onerror = () => { img.src = IMAGEN_SIN_FOTO; };
 
         const body = document.createElement('div');
         body.className = 'card-body';
@@ -178,6 +177,12 @@ function renderGrid(defectos) {
         body.appendChild(titulo);
         body.appendChild(badge);
         card.appendChild(img);
+        if (fotos.length > 1) {
+            const contadorFotos = document.createElement('span');
+            contadorFotos.className = 'fotos-count';
+            contadorFotos.textContent = `📷 ${fotos.length}`;
+            card.appendChild(contadorFotos);
+        }
         card.appendChild(body);
 
         card.onclick = () => abrirModalDetalle(def);
@@ -185,10 +190,15 @@ function renderGrid(defectos) {
     });
 }
 
+// Galería de la ficha: fotos del defecto abierto y la posición actual
+let fotosDetalle = [];
+let indiceFoto = 0;
+
 function abrirModalDetalle(def) {
     defectoSeleccionado = def;
-    document.getElementById('detailImg').src = def.imagenUrl;
-    document.getElementById('detailImg').alt = 'Fotografía de ' + (def.titulo || 'defecto');
+    fotosDetalle = fotosDe(def);
+    indiceFoto = 0;
+    mostrarFotoDetalle();
     document.getElementById('detailTitle').textContent = def.titulo;
     document.getElementById('detailBadge').textContent = `${def.categoria} ${def.subcategoria ? ' / ' + def.subcategoria : ''}`;
     document.getElementById('detailCausa').textContent = def.causa;
@@ -197,6 +207,25 @@ function abrirModalDetalle(def) {
     document.getElementById('modalDetalle').style.display = 'flex';
 }
 
+function mostrarFotoDetalle() {
+    const img = document.getElementById('detailImg');
+    img.src = fotosDetalle[indiceFoto] || IMAGEN_SIN_FOTO;
+    img.alt = 'Fotografía de ' + ((defectoSeleccionado && defectoSeleccionado.titulo) || 'defecto');
+
+    const hayVarias = fotosDetalle.length > 1;
+    document.getElementById('detailNav').style.display = hayVarias ? 'flex' : 'none';
+    document.getElementById('detailContador').textContent = `${indiceFoto + 1} / ${fotosDetalle.length}`;
+}
+
+function cambiarFoto(paso) {
+    if (fotosDetalle.length === 0) return;
+    indiceFoto = (indiceFoto + paso + fotosDetalle.length) % fotosDetalle.length;
+    mostrarFotoDetalle();
+}
+
+// Fotos que se están editando: las existentes (quitar una solo la quita de la lista, no borra el fichero) y las nuevas
+let fotosEdicion = [];
+
 function abrirModalEditar(def) {
     document.getElementById('editId').value = def.id;
     document.getElementById('editTitulo').value = def.titulo;
@@ -204,8 +233,46 @@ function abrirModalEditar(def) {
     document.getElementById('editSubcategoria').value = def.subcategoria || '';
     document.getElementById('editCausa').value = def.causa;
     document.getElementById('editSolucion').value = def.solucion;
+    document.getElementById('editFoto').value = '';
+
+    fotosEdicion = [...fotosDe(def)];
+    pintarFotosEdicion();
 
     document.getElementById('modalEditar').style.display = 'flex';
+}
+
+function pintarFotosEdicion() {
+    const contenedor = document.getElementById('editFotos');
+    contenedor.textContent = '';
+
+    fotosEdicion.forEach((url, i) => {
+        const item = document.createElement('div');
+        item.className = 'foto-editar';
+
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = `Foto ${i + 1}`;
+
+        const quitar = document.createElement('button');
+        quitar.type = 'button';
+        quitar.className = 'btn-ghost';
+        quitar.textContent = 'Quitar';
+        quitar.onclick = () => {
+            fotosEdicion.splice(i, 1);
+            pintarFotosEdicion();
+        };
+
+        item.appendChild(img);
+        item.appendChild(quitar);
+        contenedor.appendChild(item);
+    });
+
+    if (fotosEdicion.length === 0) {
+        const vacio = document.createElement('p');
+        vacio.className = 'ayuda';
+        vacio.textContent = 'Este defecto no tiene fotos.';
+        contenedor.appendChild(vacio);
+    }
 }
 
 function cerrarModal(id) {
@@ -218,9 +285,9 @@ function filtrarDefectos() {
     const subCat = document.getElementById('subCategoryFilter').value;
 
     const filtrados = listaDefectos.filter(d => {
-        const coincideTexto = d.titulo.toLowerCase().includes(text) ||
-                              d.causa.toLowerCase().includes(text) ||
-                              d.solucion.toLowerCase().includes(text);
+        const coincideTexto = (d.titulo || '').toLowerCase().includes(text) ||
+                              (d.causa || '').toLowerCase().includes(text) ||
+                              (d.solucion || '').toLowerCase().includes(text);
 
         const coincideCat = cat === '' || d.categoria === cat;
         const coincideSubCat = subCat === '' || d.subcategoria === subCat;
@@ -252,22 +319,16 @@ async function guardarEdicionDefecto(e) {
     if (index === -1) return;
 
     const fotoInput = document.getElementById('editFoto');
-    let imagenUrl = listaDefectos[index].imagenUrl;
+    let imagenes = [...fotosEdicion];
 
-    // Si seleccionó nueva foto
+    // Subir las fotos nuevas y añadirlas al final de la lista
     if (fotoInput.files.length > 0) {
-        const file = fotoInput.files[0];
-        const uploadRes = await fetch('/api/subir-foto', {
-            method: 'POST',
-            headers: cabecerasAutorizadas(),
-            body: file
-        });
-        if (!uploadRes.ok) {
-            alert('No se pudo subir la foto. Comprueba la clave de acceso.');
+        try {
+            imagenes = imagenes.concat(await subirFotos([...fotoInput.files]));
+        } catch (err) {
+            alert('No se pudieron subir las fotos: ' + err.message);
             return;
         }
-        const uploadData = await uploadRes.json();
-        imagenUrl = uploadData.url;
     }
 
     // Actualizar datos incluyendo subcategoría
@@ -276,7 +337,8 @@ async function guardarEdicionDefecto(e) {
         titulo: document.getElementById('editTitulo').value,
         categoria: document.getElementById('editCategoria').value,
         subcategoria: document.getElementById('editSubcategoria').value,
-        imagenUrl: imagenUrl,
+        imagenes: imagenes,
+        imagenUrl: imagenes[0] || null, // compatibilidad con el formato antiguo
         causa: document.getElementById('editCausa').value,
         solucion: document.getElementById('editSolucion').value
     };

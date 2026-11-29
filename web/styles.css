@@ -348,6 +348,53 @@ main.formulario {
     box-shadow: var(--shadow);
 }
 
+/* ===== Varias fotos ===== */
+.card { position: relative; }
+
+.fotos-count {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(15, 23, 42, 0.75);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 3px 8px;
+    border-radius: 6px;
+}
+
+.galeria-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: -6px 0 10px;
+    font-size: 0.85rem;
+    color: var(--text-2);
+}
+
+.fotos-editar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 6px;
+}
+
+.foto-editar {
+    width: 110px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.foto-editar img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius);
+    background: var(--surface-muted);
+}
+
 /* ===== Responsive ===== */
 @media (max-width: 600px) {
     body { padding: 16px; }

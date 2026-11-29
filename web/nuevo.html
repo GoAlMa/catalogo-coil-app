@@ -47,8 +47,9 @@
 
         </datalist>
 
-        <label>Fotografía del Defecto:</label>
-        <input type="file" id="formFoto" accept="image/*" required>
+        <label>Fotografías del Defecto:</label>
+        <input type="file" id="formFoto" accept="image/*" multiple required>
+        <p class="ayuda">Puedes seleccionar varias fotos a la vez. La primera será la portada.</p>
 
         <label>Causa:</label>
         <textarea id="formCausa" rows="3" required></textarea>
@@ -60,6 +61,7 @@
     </form>
 </main>
 
+<script src="comun.js"></script>
 <script src="nuevo.js"></script>
 </body>
 </html>

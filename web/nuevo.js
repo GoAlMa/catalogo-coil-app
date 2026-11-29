@@ -80,22 +80,12 @@ async function guardarNuevoDefecto(e) {
     boton.textContent = 'Guardando…';
 
     const fotoInput = document.getElementById('formFoto');
-    let imagenUrl = null;
+    let imagenes = [];
 
     try {
-        // 1. Subir la fotografía
+        // 1. Subir todas las fotografías seleccionadas
         if (fotoInput.files.length > 0) {
-            const file = fotoInput.files[0];
-            const uploadRes = await fetch('/api/subir-foto', {
-                method: 'POST',
-                headers: cabecerasAutorizadas(),
-                body: file
-            });
-            if (!uploadRes.ok) throw new Error(uploadRes.status === 401
-                ? 'Clave no válida o caducada.'
-                : `No se pudo subir la foto (${uploadRes.status}).`);
-            const uploadData = await uploadRes.json();
-            imagenUrl = uploadData.url;
+            imagenes = await subirFotos([...fotoInput.files]);
         }
 
         // 2. Obtener la lista actual de defectos
@@ -112,7 +102,8 @@ async function guardarNuevoDefecto(e) {
             titulo: document.getElementById('formTitulo').value.trim(),
             categoria: valorCanonico(document.getElementById('categoria').value, categorias),
             subcategoria: valorCanonico(document.getElementById('subcategoria').value, subcategorias),
-            imagenUrl: imagenUrl,
+            imagenes: imagenes,
+            imagenUrl: imagenes[0] || null, // compatibilidad con el formato antiguo
             causa: document.getElementById('formCausa').value.trim(),
             solucion: document.getElementById('formSolucion').value.trim()
         };

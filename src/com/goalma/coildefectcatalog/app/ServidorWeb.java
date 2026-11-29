@@ -17,6 +17,10 @@ import java.util.regex.Pattern;
 
 public class ServidorWeb {
 
+    // Formato de los nombres de foto que genera el servidor: foto_<ms>.jpg o foto_<ms>_<n>.jpg
+    private static final Pattern PATRON_FOTO = Pattern.compile("foto_\\d+(_\\d+)?\\.(jpg|jpeg|png)", Pattern.CASE_INSENSITIVE);
+    private static final java.util.concurrent.atomic.AtomicLong CONTADOR_FOTOS = new java.util.concurrent.atomic.AtomicLong();
+
     private static String STORAGE_DIR;
     private static Path ARCHIVO_JSON;
     private static Path CARPETA_UPLOADS;
@@ -202,7 +206,7 @@ public class ServidorWeb {
 
     private static java.util.Set<String> extraerNombresDeFotos(String texto) {
         java.util.Set<String> set = new java.util.HashSet<>();
-        Pattern pattern = Pattern.compile("foto_\\d+\\.(jpg|jpeg|png)", Pattern.CASE_INSENSITIVE);
+        Pattern pattern = Pattern.compile(PATRON_FOTO.pattern(), Pattern.CASE_INSENSITIVE);
         Matcher matcher = pattern.matcher(texto);
         while (matcher.find()) {
             set.add(matcher.group());
@@ -228,7 +232,8 @@ public class ServidorWeb {
                         return;
                     }
                     byte[] fileBytes = exchange.getRequestBody().readAllBytes();
-                    String fileName = "foto_" + System.currentTimeMillis() + ".jpg";
+                    // Nombre único: milisegundos + contador, para que varias fotos seguidas no se sobrescriban
+                    String fileName = "foto_" + System.currentTimeMillis() + "_" + CONTADOR_FOTOS.incrementAndGet() + ".jpg";
 
                     Files.createDirectories(CARPETA_UPLOADS);
                     Path filePath = CARPETA_UPLOADS.resolve(fileName);
@@ -437,7 +442,7 @@ public class ServidorWeb {
 
             // Solo se sirven fotos generadas por el servidor (foto_<número>.jpg/jpeg/png).
             // Cualquier otro nombre (rutas con ../ o absolutas) se rechaza sin tocar el disco.
-            if (!fileName.isEmpty() && !fileName.matches("foto_\\d+\\.(jpg|jpeg|png)")) {
+            if (!fileName.isEmpty() && !PATRON_FOTO.matcher(fileName).matches()) {
                 exchange.sendResponseHeaders(404, -1);
                 return;
             }
