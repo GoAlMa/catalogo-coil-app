@@ -435,6 +435,13 @@ public class ServidorWeb {
             String path = exchange.getRequestURI().getPath();
             String fileName = path.replace("/uploads/", "").trim();
 
+            // Solo se sirven fotos generadas por el servidor (foto_<número>.jpg/jpeg/png).
+            // Cualquier otro nombre (rutas con ../ o absolutas) se rechaza sin tocar el disco.
+            if (!fileName.isEmpty() && !fileName.matches("foto_\\d+\\.(jpg|jpeg|png)")) {
+                exchange.sendResponseHeaders(404, -1);
+                return;
+            }
+
             if (fileName.isEmpty() || fileName.equals("/")) {
                 try {
                     Files.createDirectories(CARPETA_UPLOADS);
