@@ -6,6 +6,18 @@ document.addEventListener('DOMContentLoaded', () => {
     categoriaInput.addEventListener('change', actualizarSugerenciasSubcategoria);
 
     cargarSugerencias();
+
+    // "Sin foto": desactiva el selector de archivos; al elegir fotos se desmarca
+    const sinFoto = document.getElementById('sinFoto');
+    const fotoInput = document.getElementById('formFoto');
+    sinFoto.addEventListener('change', () => {
+        fotoInput.disabled = sinFoto.checked;
+        if (sinFoto.checked) fotoInput.value = '';
+    });
+    fotoInput.addEventListener('change', () => {
+        if (fotoInput.files.length > 0) sinFoto.checked = false;
+        fotoInput.disabled = sinFoto.checked;
+    });
 });
 
 let defectosExistentes = [];
@@ -80,11 +92,20 @@ async function guardarNuevoDefecto(e) {
     boton.textContent = 'Guardando…';
 
     const fotoInput = document.getElementById('formFoto');
+    const sinFoto = document.getElementById('sinFoto').checked;
     let imagenes = [];
 
+    // Hay que elegir foto o marcar "Sin foto"
+    if (!sinFoto && fotoInput.files.length === 0) {
+        alert('Selecciona al menos una fotografía o marca "Sin foto".');
+        boton.disabled = false;
+        boton.textContent = textoOriginal;
+        return;
+    }
+
     try {
-        // 1. Subir todas las fotografías seleccionadas
-        if (fotoInput.files.length > 0) {
+        // 1. Subir todas las fotografías seleccionadas (si se marcó "Sin foto", no se sube nada)
+        if (!sinFoto && fotoInput.files.length > 0) {
             imagenes = await subirFotos([...fotoInput.files]);
         }
 

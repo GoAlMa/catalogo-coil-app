@@ -48,8 +48,13 @@
         </datalist>
 
         <label>Fotografías del Defecto:</label>
-        <input type="file" id="formFoto" accept="image/*" multiple required>
-        <p class="ayuda">Puedes seleccionar varias fotos a la vez. La primera será la portada.</p>
+        <div class="foto-sin-foto">
+            <input type="file" id="formFoto" accept="image/*" multiple>
+            <label class="sin-foto-check">
+                <input type="checkbox" id="sinFoto"> Sin foto
+            </label>
+        </div>
+        <p class="ayuda">Puedes seleccionar varias fotos a la vez. La primera será la portada. Si no hay foto, marca "Sin foto".</p>
 
         <label>Causa:</label>
         <textarea id="formCausa" rows="3" required></textarea>

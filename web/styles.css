@@ -403,3 +403,21 @@ main.formulario {
     .modal-content { padding: 18px; }
     .modal-actions { flex-direction: column; }
 }
+
+.foto-sin-foto {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.foto-sin-foto input[type=file] { flex: 1 1 200px; }
+
+.sin-foto-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    white-space: nowrap;
+    cursor: pointer;
+}
