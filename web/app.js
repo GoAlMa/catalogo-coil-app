@@ -110,6 +110,22 @@ async function cargarDefectos() {
     }
 }
 
+// Normaliza un texto para comparar: forma Unicode NFC, sin espacios sobrantes
+function normalizarTexto(valor) {
+    return (valor || '').normalize('NFC').trim();
+}
+
+// Devuelve valores únicos sin duplicados por normalización (conserva la primera forma vista)
+function valoresUnicosNormalizados(valores) {
+    const vistos = new Map();
+    valores.forEach(v => {
+        const t = normalizarTexto(v);
+        const clave = t.toLowerCase();
+        if (t && !vistos.has(clave)) vistos.set(clave, t);
+    });
+    return [...vistos.values()].sort((a, b) => a.localeCompare(b, 'es'));
+}
+
 // Función para rellenar los desplegables con valores únicos de la base de datos
 function poblarFiltrosDinamicos(defectos) {
     const catSelect = document.getElementById('categoryFilter');
@@ -119,9 +135,12 @@ function poblarFiltrosDinamicos(defectos) {
     catSelect.innerHTML = '<option value="">Todas las Categorías</option>';
     subCatSelect.innerHTML = '<option value="">Todas las Subcategorías</option>';
 
-    // Extraer categorías y subcategorías únicas (evitando vacíos o nulos)
-    const categoriasUnicas = [...new Set(defectos.map(d => d.categoria).filter(Boolean))];
-    const subcategoriasUnicas = [...new Set(defectos.map(d => d.subcategoria).filter(Boolean))];
+    // Extraer categorías y subcategorías únicas (evitando vacíos o nulos).
+    // Se normalizan (NFC, sin espacios, sin mayúsculas) para que variantes
+    // visualmente idénticas, como "Instalación" escrita con otra codificación
+    // o con espacios sobrantes, no aparezcan como opciones duplicadas.
+    const categoriasUnicas = valoresUnicosNormalizados(defectos.map(d => d.categoria));
+    const subcategoriasUnicas = valoresUnicosNormalizados(defectos.map(d => d.subcategoria));
 
     categoriasUnicas.forEach(cat => {
         const opt = document.createElement('option');
@@ -289,8 +308,8 @@ function filtrarDefectos() {
                               (d.causa || '').toLowerCase().includes(text) ||
                               (d.solucion || '').toLowerCase().includes(text);
 
-        const coincideCat = cat === '' || d.categoria === cat;
-        const coincideSubCat = subCat === '' || d.subcategoria === subCat;
+        const coincideCat = cat === '' || normalizarTexto(d.categoria).toLowerCase() === cat.toLowerCase();
+        const coincideSubCat = subCat === '' || normalizarTexto(d.subcategoria).toLowerCase() === subCat.toLowerCase();
 
         return coincideTexto && coincideCat && coincideSubCat;
     });
